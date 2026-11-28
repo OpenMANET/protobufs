@@ -60,6 +60,7 @@ message LinkState {
   // Duration of the most recent completed outage. Unset if none occurred.
   google.protobuf.Duration last_outage = 4;
 
-  // Count of link-restored cues played since the daemon started.
+  // Count of link-restored cues fired since comms last started. It resets
+  // to zero whenever comms restarts (for example after UpdateCommsConfig).
   uint32 restored_cues = 5;
 }
