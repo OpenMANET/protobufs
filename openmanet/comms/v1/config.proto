@@ -3,7 +3,9 @@ syntax = "proto3";
 package openmanet.comms.v1;
 
 import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
 import "openmanet/common/v1/options.proto";
+import "openmanet/comms/v1/status.proto";
 
 enum ControlSource {
   CONTROL_SOURCE_UNSPECIFIED = 0;
@@ -38,3 +40,53 @@ message UpdateCommsConfigRequest {
 
 // UpdateCommsConfigResponse is returned after an UpdateCommsConfig request.
 message UpdateCommsConfigResponse {}
+
+// LinkAlertsConfig configures audible and transmit-blocking link alerts.
+message LinkAlertsConfig {
+  // Whether PTT is blocked while no mesh peers are reachable.
+  bool no_peers_block_enabled = 1;
+
+  // Whether a tone plays when the link is restored after an outage.
+  bool restored_tone_enabled = 2;
+
+  // How long the link must stay connected before the restored tone plays.
+  google.protobuf.Duration restored_after = 3;
+}
+
+// GetLinkAlertsConfigRequest requests the current link alerts configuration.
+message GetLinkAlertsConfigRequest {}
+
+// GetLinkAlertsConfigResponse carries the link alerts configuration and state.
+message GetLinkAlertsConfigResponse {
+  // The current link alerts configuration.
+  LinkAlertsConfig config = 1;
+
+  // The current mesh link state.
+  LinkState link = 2;
+
+  // true when the control source ignores link alerts (ROIP).
+  bool alerts_suppressed = 3;
+}
+
+// UpdateLinkAlertsConfigRequest applies a partial link alerts update: only
+// fields that are set are changed.
+message UpdateLinkAlertsConfigRequest {
+  // Whether PTT is blocked while no mesh peers are reachable.
+  optional bool no_peers_block_enabled = 1;
+
+  // Whether a tone plays when the link is restored after an outage.
+  optional bool restored_tone_enabled = 2;
+
+  // How long the link must stay connected before the restored tone plays
+  // (30 seconds to 1 hour).
+  google.protobuf.Duration restored_after = 3 [(buf.validate.field).duration = {
+    gte: {seconds: 30}
+    lte: {seconds: 3600}
+  }];
+}
+
+// UpdateLinkAlertsConfigResponse carries the configuration after the update.
+message UpdateLinkAlertsConfigResponse {
+  // The link alerts configuration after the update.
+  LinkAlertsConfig config = 1;
+}

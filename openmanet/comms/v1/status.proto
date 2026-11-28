@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package openmanet.comms.v1;
 
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
 import "openmanet/comms/v1/talkgroup.proto";
 
 // GetCommsStatusResponse represents the current communication status of the OpenMANET node.
@@ -30,4 +32,34 @@ message GetCommsStatusResponse {
   // Round-trip time to the comms peer group in milliseconds, measured from
   // RTCP SR/RR reports. Zero when no measurement is available.
   int32 round_trip_ms = 7;
+}
+
+// LinkStatus is the mesh connectivity state as seen by this node.
+enum LinkStatus {
+  // Link state is unknown.
+  LINK_STATUS_UNSPECIFIED = 0;
+
+  // At least one mesh peer is reachable.
+  LINK_STATUS_CONNECTED = 1;
+
+  // No mesh peers are reachable.
+  LINK_STATUS_ISOLATED = 2;
+}
+
+// LinkState is a point-in-time reading of mesh connectivity.
+message LinkState {
+  // Current connectivity status.
+  LinkStatus status = 1;
+
+  // Number of mesh nodes currently reachable.
+  int32 reachable_nodes = 2;
+
+  // When the node became isolated. Unset while connected.
+  google.protobuf.Timestamp isolated_since = 3;
+
+  // Duration of the most recent completed outage. Unset if none occurred.
+  google.protobuf.Duration last_outage = 4;
+
+  // Count of link-restored cues played since the daemon started.
+  uint32 restored_cues = 5;
 }
