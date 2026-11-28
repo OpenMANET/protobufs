@@ -68,6 +68,11 @@ message GetLinkAlertsConfigResponse {
 
   // true when the control source ignores link alerts (ROIP).
   bool alerts_suppressed = 3;
+
+  // How long a mesh peer may stay silent before it counts as lost. Read-only:
+  // configured in YAML (comms.linkAlerts.peerTimeoutSeconds), not updatable
+  // through this API.
+  google.protobuf.Duration peer_timeout = 4;
 }
 
 // UpdateLinkAlertsConfigRequest applies a partial link alerts update: only
