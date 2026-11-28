@@ -87,4 +87,10 @@ service CommsService {
   // Applies the provided fields to the hardware mixer and persists
   // volumes and AGC so the levels survive a reboot.
   rpc UpdateAudioMixer(UpdateAudioMixerRequest) returns (UpdateAudioMixerResponse);
+
+  // Retrieves the link alerts configuration and current link state.
+  rpc GetLinkAlertsConfig(GetLinkAlertsConfigRequest) returns (GetLinkAlertsConfigResponse);
+
+  // Applies a partial link alerts update and persists it; never restarts comms.
+  rpc UpdateLinkAlertsConfig(UpdateLinkAlertsConfigRequest) returns (UpdateLinkAlertsConfigResponse);
 }

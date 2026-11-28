@@ -11,10 +11,22 @@ message SendPTTEventRequest {
   int32 event = 1;
 }
 
+// PTTBlockReason explains why a PTT press was not honored.
+enum PTTBlockReason {
+  // No reason; the event was not blocked.
+  PTT_BLOCK_REASON_UNSPECIFIED = 0;
+
+  // Transmit was refused because no mesh peers are reachable.
+  PTT_BLOCK_REASON_NO_PEERS = 1;
+}
+
 // SendPTTEventResponse is returned after a SendPTTEvent request.
 message SendPTTEventResponse {
   // Whether the PTT event was successfully delivered.
   bool success = 1;
+
+  // Why the event was blocked. Unspecified when it was not blocked.
+  PTTBlockReason blocked_reason = 2;
 }
 
 // StreamAudioTxRequest carries a single Opus-encoded audio frame (48 kHz,
