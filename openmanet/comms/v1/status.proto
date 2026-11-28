@@ -54,7 +54,8 @@ message LinkState {
   // Number of mesh nodes currently reachable.
   int32 reachable_nodes = 2;
 
-  // When the node became isolated. Unset while connected.
+  // When the node became isolated, on the device's wall clock. Unset while
+  // connected. Use isolated_for for elapsed time.
   google.protobuf.Timestamp isolated_since = 3;
 
   // Duration of the most recent completed outage. Unset if none occurred.
@@ -63,4 +64,9 @@ message LinkState {
   // Count of link-restored cues fired since comms last started. It resets
   // to zero whenever comms restarts (for example after UpdateCommsConfig).
   uint32 restored_cues = 5;
+
+  // Elapsed isolation, measured on the device's monotonic clock, so it stays
+  // correct on nodes without a real-time clock and when the wall clock steps
+  // at NTP or GPS sync. Set only while ISOLATED.
+  google.protobuf.Duration isolated_for = 6;
 }
