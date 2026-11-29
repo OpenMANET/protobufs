@@ -83,6 +83,8 @@ message UpdateRadioSettingsRequest {
     (buf.validate.field).string.example = "radio2"
   ];
   RadioSettings settings = 2;
+  // Update only the distance without rewriting the interface configuration.
+  optional uint32 link_distance_meters = 3 [(buf.validate.field).uint32.gt = 0];
 }
 
 // UpdateRadioSettingsResponse indicates whether the update succeeded.
