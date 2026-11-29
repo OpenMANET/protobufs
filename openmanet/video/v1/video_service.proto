@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package openmanet.video.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/empty.proto";
+
+service VideoService {
+  rpc GetVideoSettings(google.protobuf.Empty) returns (GetVideoSettingsResponse);
+  rpc UpdateVideoSettings(UpdateVideoSettingsRequest) returns (UpdateVideoSettingsResponse);
+  rpc GetVideoStatus(google.protobuf.Empty) returns (GetVideoStatusResponse);
+  rpc ExecuteVideoTransfer(ExecuteVideoTransferRequest) returns (ExecuteVideoTransferResponse);
+}
+
+message AdaptiveOptions {
+  bool enabled = 1;
+  int32 min_kbps = 2;
+  int32 max_kbps = 3;
+}
+
+message VideoOptions {
+  AdaptiveOptions adaptive = 1;
+  optional bool camera_cot_enabled = 2;
+  string resolution = 3;
+  bool hardware_acceleration = 4;
+  string transport = 5 [(buf.validate.field).string = {
+    in: [
+      "rtsp",
+      "srt"
+    ]
+  }];
+  int32 latency = 6;
+  bool push = 7;
+  string path = 8;
+  string destination = 9;
+}
+
+message GetVideoSettingsResponse {
+  VideoOptions options = 1;
+  string camera_path = 2;
+  string srt_port = 3;
+  string rtsp_port = 4;
+  bool software_available = 5;
+}
+
+message UpdateVideoSettingsRequest {
+  VideoOptions options = 1 [(buf.validate.field).required = true];
+}
+
+message UpdateVideoSettingsResponse {
+  VideoOptions options = 1;
+}
+
+// Listener and publisher counters are reported by MediaMTX.
+message Connection {
+  string id = 1;
+  string state = 2;
+  string path = 3;
+  string remote_addr = 4;
+  optional double rtt_millis = 5;
+  optional double send_buffer_millis = 6;
+  uint64 bytes_sent = 7;
+  uint64 bytes_received = 8;
+  uint64 retransmissions = 9;
+}
+
+message MeshRoute {
+  string hard_ifname = 1;
+  string neigh_address = 2;
+}
+
+message AdaptiveStatus {
+  int32 kbps = 1;
+  string reason = 2;
+  map<string, MeshRoute> mesh_routes = 3;
+}
+
+message GetVideoStatusResponse {
+  repeated Connection connections = 1;
+  Connection push = 2;
+  AdaptiveStatus adaptive = 3;
+}
+
+message ExecuteVideoTransferRequest {
+  string kind = 1 [(buf.validate.field).string = {
+    in: [
+      "ingest",
+      "relay"
+    ]
+  }];
+  string action = 2 [(buf.validate.field).string = {
+    in: [
+      "open",
+      "close"
+    ]
+  }];
+  string source = 3 [(buf.validate.field).string.max_len = 8192];
+}
+
+message ExecuteVideoTransferResponse {
+  string path = 1;
+}
