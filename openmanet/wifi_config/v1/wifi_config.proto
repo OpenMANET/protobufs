@@ -225,6 +225,12 @@ message RadioSettings {
     },
     (buf.validate.field).int32.example = -80
   ];
+
+  // Morse radio ACK timeout adjustment in microseconds. Omit on update to preserve it.
+  optional uint32 ack_timeout_adjust = 12;
+
+  // Maximum direct radio-to-radio distance. Absent for legacy raw ACK values.
+  optional uint32 link_distance_meters = 13 [(buf.validate.field).uint32.gt = 0];
 }
 
 // ConnectedClient represents an AP-connected wireless client.
