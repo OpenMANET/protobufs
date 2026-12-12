@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package openmanet.battery.v1;
+
+import "google/protobuf/empty.proto";
+import "openmanet/battery/v1/battery.proto";
+
+// BatteryService provides real-time battery and UPS power telemetry over ConnectRPC.
+//
+// When no battery monitor hardware is detected, GetBatteryStatus returns a
+// response with available=false rather than an RPC error so clients can hide
+// or disable battery UI gracefully.
+service BatteryService {
+  // GetBatteryStatus returns the latest battery telemetry snapshot and rolling history.
+  rpc GetBatteryStatus(google.protobuf.Empty) returns (GetBatteryStatusResponse);
+}
