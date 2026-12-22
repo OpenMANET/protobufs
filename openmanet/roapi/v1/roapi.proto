@@ -242,6 +242,7 @@ message GetRoapiStatusResponse {
   // because the node's clock may be wrong.
   google.protobuf.Duration connected_for = 5;
 
-  // Who is talking now.
+  // Who is talking now. The node says it only while a device is connected;
+  // otherwise it is TALKER_NOBODY, whoever talks.
   Talker talker = 6;
 }
