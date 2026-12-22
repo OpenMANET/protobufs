@@ -22,6 +22,9 @@ enum ControlSource {
 
   // Wired analog radio bridge.
   CONTROL_SOURCE_ROIP = 6 [(openmanet.common.v1.string_name) = "roip"];
+
+  // No headset or other local audio.
+  CONTROL_SOURCE_NONE = 7 [(openmanet.common.v1.string_name) = "none"];
 }
 
 // GetCommsConfigResponse is used to request the current communications configuration.
@@ -32,6 +35,11 @@ message GetCommsConfigResponse {
   ControlSource control_source = 2;
   // Operator callsign attached to outgoing RTP packets (max 12 ASCII characters).
   string callsign = 3 [(buf.validate.field).string.max_len = 12];
+  // Whether Radio over API (ROAPI) is turned on.
+  bool roapi_enabled = 4;
+  // Whether the saved settings allow ROAPI, which depends on the control source
+  // and on Bluetooth PTT.
+  bool roapi_available = 5;
 }
 
 // UpdateCommsConfigRequest is used to update the communications configuration.
@@ -43,6 +51,8 @@ message UpdateCommsConfigRequest {
   // Operator callsign attached to outgoing RTP packets (max 12 ASCII characters).
   // Truncated server-side if longer than 12 characters.
   string callsign = 3 [(buf.validate.field).string.max_len = 12];
+  // Whether to turn Radio over API (ROAPI) on or off. Left out means unchanged.
+  optional bool roapi_enabled = 4;
 }
 
 // UpdateCommsConfigResponse is returned after an UpdateCommsConfig request.
@@ -73,13 +83,16 @@ message GetLinkAlertsConfigResponse {
   // The current mesh link state.
   LinkState link = 2;
 
-  // true when the control source ignores link alerts (ROIP).
+  // true when the control source ignores link alerts (ROIP, none).
   bool alerts_suppressed = 3;
 
   // How long a mesh peer may stay silent before it counts as lost. Read-only:
   // configured in YAML (comms.linkAlerts.peerTimeoutSeconds), not updatable
   // through this API.
   google.protobuf.Duration peer_timeout = 4;
+
+  // The control source in use, which says why alerts are suppressed.
+  ControlSource control_source = 5;
 }
 
 // UpdateLinkAlertsConfigRequest applies a partial link alerts update: only

@@ -1,0 +1,247 @@
+syntax = "proto3";
+
+package openmanet.roapi.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
+
+// Messages of Radio over API (ROAPI). The rules a device has to follow are in
+// docs/roapi.md of the openmanetd repository.
+//
+// Either side ignores a message that it does not know.
+
+// AudioFormat is the form of the audio in Audio.data, in both directions.
+enum AudioFormat {
+  // Not a format. A Hello carrying it is refused.
+  AUDIO_FORMAT_UNSPECIFIED = 0;
+
+  // 16-bit little-endian PCM, 48 kHz, mono, 20 ms per frame (1920 bytes).
+  AUDIO_FORMAT_PCM_S16LE_48K_MONO_20MS = 1;
+}
+
+// TalkReason says why a talk was refused or ended.
+enum TalkReason {
+  // Ended or granted normally.
+  TALK_REASON_UNSPECIFIED = 0;
+
+  // Someone else holds the channel.
+  TALK_REASON_CHANNEL_BUSY = 1;
+
+  // The talk reached the node's time limit.
+  TALK_REASON_TIME_LIMIT = 2;
+
+  // No audio arrived from the device for 500 ms.
+  TALK_REASON_AUDIO_STOPPED = 3;
+
+  // No talk group has sending turned on.
+  TALK_REASON_NOT_PERMITTED = 4;
+}
+
+// Talker is who is talking through the node right now.
+enum Talker {
+  // Not set.
+  TALKER_UNSPECIFIED = 0;
+
+  // Nobody is talking.
+  TALKER_NOBODY = 1;
+
+  // The connected device.
+  TALKER_DEVICE = 2;
+
+  // The headset at the node.
+  TALKER_HEADSET = 3;
+
+  // Someone on the mesh.
+  TALKER_MESH = 4;
+}
+
+// StreamAudioRequest is one message from the device to the node.
+message StreamAudioRequest {
+  // The message carried. A request without one, or with one that the node does
+  // not know, is ignored.
+  oneof message {
+    // Opens the session. Always the first message, sent exactly once.
+    Hello hello = 1;
+
+    // The device's radio is hearing someone.
+    DeviceTalkStart talk_start = 2;
+
+    // One 20 ms frame of the device's talk.
+    Audio audio = 3;
+
+    // The device's radio stopped hearing them.
+    DeviceTalkEnd talk_end = 4;
+
+    // Sent when the device has sent nothing else for 5 seconds.
+    Heartbeat heartbeat = 5;
+  }
+}
+
+// StreamAudioResponse is one message from the node to the device.
+message StreamAudioResponse {
+  // The message carried. The device ignores a message that it does not know.
+  oneof message {
+    // The session is open. Answers Hello.
+    Ready ready = 1;
+
+    // Answers a DeviceTalkStart.
+    TalkResult talk_result = 2;
+
+    // The node ended the device's talk early.
+    TalkStopped talk_stopped = 3;
+
+    // Voice from the node begins: key the radio.
+    NodeTalkStart talk_start = 4;
+
+    // One 20 ms frame of the node's talk.
+    Audio audio = 5;
+
+    // That voice ended: unkey the radio.
+    NodeTalkEnd talk_end = 6;
+
+    // Sent when the node has sent nothing else for 5 seconds.
+    Heartbeat heartbeat = 7;
+  }
+}
+
+// Hello introduces the device. It must arrive within 5 seconds of the start of
+// the stream.
+message Hello {
+  // Name of the device, 1 to 32 characters. Shown in the node's status and given
+  // to a second device that is refused.
+  string name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
+
+  // Version of the device's software, at most 32 characters. May be empty.
+  string version = 2 [(buf.validate.field).string.max_len = 32];
+
+  // Format of the audio in both directions.
+  AudioFormat format = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+
+  // Talk group to select on the node, 1 to 32. 0 keeps the node's active talk
+  // group. Any other value is selected at every connection and replaces the
+  // operator's choice, so a device without a selector of its own sends 0. A talk
+  // group that is not provisioned on the node is refused with InvalidArgument.
+  uint32 talkgroup = 4 [(buf.validate.field).uint32.lte = 32];
+}
+
+// DeviceTalkStart asks to talk because the device's radio is hearing someone.
+// Audio may follow at once, without waiting for the TalkResult.
+message DeviceTalkStart {
+  // Chosen by the device. Counts up from 1 in each session, with a new value for
+  // every start, including one that repeats a refused start.
+  uint32 talk_id = 1;
+}
+
+// DeviceTalkEnd says that the device's radio went quiet. After a time limit the
+// node refuses the device's talks until it gets this message or a new session
+// opens, so a device does not send it merely because the node stopped the talk.
+message DeviceTalkEnd {
+  // The talk_id of the talk that ended.
+  uint32 talk_id = 1;
+}
+
+// Audio is one 20 ms frame, sent in both directions. The node accepts at most 50
+// frames a second from the device, with a burst of 25, and drops the rest.
+message Audio {
+  // The talk that the frame belongs to.
+  uint32 talk_id = 1;
+
+  // Counts the frames of the talk, starting at 0.
+  uint32 sequence = 2;
+
+  // The samples, in the format named in Hello: 1920 bytes. The node drops a
+  // frame of any other length and keeps the session.
+  bytes data = 3;
+}
+
+// Heartbeat keeps the session alive while there is nothing else to send. Each
+// side sends it after 5 seconds of sending nothing, and drops the session after
+// 15 seconds without any message.
+message Heartbeat {}
+
+// Ready says that the session is open.
+message Ready {
+  // The node's active talk group.
+  uint32 active_talkgroup = 1;
+
+  // The longest one talk may last, in either direction.
+  google.protobuf.Duration max_talk = 2;
+}
+
+// TalkResult answers a DeviceTalkStart.
+message TalkResult {
+  // The talk_id of the DeviceTalkStart.
+  uint32 talk_id = 1;
+
+  // true when the talk goes to the mesh. When false, the node drops the talk's
+  // audio. While the reason is channel busy and the radio is still hearing
+  // someone, the device asks again every 200 ms with a new talk_id.
+  bool granted = 2;
+
+  // Why the talk was refused. Unspecified when it was granted.
+  TalkReason reason = 3;
+}
+
+// TalkStopped says that the node ended a granted device talk before the device
+// did.
+message TalkStopped {
+  // The talk that was stopped.
+  uint32 talk_id = 1;
+
+  // Why it was stopped.
+  TalkReason reason = 2;
+}
+
+// NodeTalkStart says that voice from the mesh or from the node's headset
+// begins. The device keys its radio, unless the radio was already receiving, in
+// which case it ignores the whole talk. The device never sends this audio back.
+message NodeTalkStart {
+  // Chosen by the node. Counts up from 1 in each session.
+  uint32 talk_id = 1;
+
+  // Talk group of the voice. The active talk group for a headset talk.
+  uint32 talkgroup = 2;
+}
+
+// NodeTalkEnd says that the node's talk is over. Every talk ends with it while
+// the stream is alive. The device also unkeys when the stream ends for any
+// reason, or when no audio arrives for 500 ms during a talk.
+message NodeTalkEnd {
+  // The talk that ended.
+  uint32 talk_id = 1;
+
+  // Unspecified for a normal end.
+  TalkReason reason = 2;
+}
+
+// GetRoapiStatusRequest asks which device is connected.
+message GetRoapiStatusRequest {}
+
+// GetRoapiStatusResponse describes the connected device. When connected is
+// false, the fields about the device are empty.
+message GetRoapiStatusResponse {
+  // Whether a device is connected.
+  bool connected = 1;
+
+  // Name from the device's Hello.
+  string name = 2;
+
+  // Version from the device's Hello.
+  string version = 3;
+
+  // Network address the device connected from.
+  string address = 4;
+
+  // How long the device has been connected. A duration rather than a time,
+  // because the node's clock may be wrong.
+  google.protobuf.Duration connected_for = 5;
+
+  // Who is talking now.
+  Talker talker = 6;
+}
