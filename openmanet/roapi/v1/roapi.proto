@@ -100,7 +100,7 @@ message StreamAudioResponse {
     // That voice ended: unkey the radio.
     NodeTalkEnd talk_end = 6;
 
-    // Sent when the node has sent nothing else for 5 seconds. The device sends it
+    // Sent every 5 seconds, whatever else the node sends. The device sends it
     // back at once.
     Heartbeat heartbeat = 7;
   }
@@ -162,13 +162,14 @@ message Audio {
   bytes data = 3;
 }
 
-// Heartbeat keeps the session alive while there is nothing else to send. Each
-// side sends it after 5 seconds of sending nothing, and drops the session after
-// 15 seconds without any message.
+// Heartbeat shows that the other side is still there. Each side drops the
+// session after 15 seconds without any message, so the device sends one after 5
+// seconds of sending nothing else.
 //
 // The node cannot see whether the device still reads, so the device has to say
-// it: it sends every heartbeat of the node back at once. The node ends the
-// session when one has had no answer for 15 seconds.
+// it: the node sends a heartbeat every 5 seconds, also while someone talks, and
+// the device sends each one back at once. The node ends the session when one
+// has had no answer for 15 seconds.
 message Heartbeat {
   // From the node: counts its heartbeats up from 1 in each session. From the
   // device: the id of the node's heartbeat that it answers, which answers all
