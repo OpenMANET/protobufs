@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package openmanet.battery.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// BatteryState describes the instantaneous charge/discharge state of the battery pack.
+enum BatteryState {
+  // BATTERY_STATE_UNSPECIFIED indicates the battery state is unknown.
+  BATTERY_STATE_UNSPECIFIED = 0;
+
+  // BATTERY_STATE_CHARGING indicates the pack is actively charging.
+  BATTERY_STATE_CHARGING = 1;
+
+  // BATTERY_STATE_DISCHARGING indicates the pack is supplying load current.
+  BATTERY_STATE_DISCHARGING = 2;
+
+  // BATTERY_STATE_FULL indicates the pack is at full charge on external power.
+  BATTERY_STATE_FULL = 3;
+
+  // BATTERY_STATE_IDLE indicates minimal or zero net current flow.
+  BATTERY_STATE_IDLE = 4;
+}
+
+// CCCVPhase describes the Li-ion Constant Current / Constant Voltage charging phase.
+enum CCCVPhase {
+  // CCCV_PHASE_UNSPECIFIED indicates the phase has not been determined.
+  CCCV_PHASE_UNSPECIFIED = 0;
+
+  // CCCV_PHASE_CC indicates Constant Current bulk charging.
+  CCCV_PHASE_CC = 1;
+
+  // CCCV_PHASE_CV indicates Constant Voltage taper charging.
+  CCCV_PHASE_CV = 2;
+
+  // CCCV_PHASE_FULL indicates charge termination / float state.
+  CCCV_PHASE_FULL = 3;
+
+  // CCCV_PHASE_DISCHARGE indicates the pack is discharging under load.
+  CCCV_PHASE_DISCHARGE = 4;
+
+  // CCCV_PHASE_STANDBY indicates standby / negligible load.
+  CCCV_PHASE_STANDBY = 5;
+}
+
+// BatterySample represents a single time-stamped telemetry sample in the history buffer.
+message BatterySample {
+  // timestamp is the UTC time when the sample was recorded.
+  google.protobuf.Timestamp timestamp = 1;
+
+  // voltage_v is the pack bus voltage in volts.
+  double voltage_v = 2;
+
+  // shunt_mv is the shunt resistor voltage drop in millivolts.
+  double shunt_mv = 3;
+
+  // current_ma is the signed pack current in milliamps (positive = charging, negative = discharging).
+  double current_ma = 4;
+
+  // power_w is the signed pack power in watts.
+  double power_w = 5;
+
+  // percentage is the estimated state of charge (0-100).
+  double percentage = 6;
+}
+
+// GetBatteryStatusResponse holds current battery telemetry and rolling history.
+message GetBatteryStatusResponse {
+  // available is true when a battery telemetry provider responded successfully.
+  bool available = 1;
+
+  // protocol identifies the telemetry transport protocol (e.g. "i2c", "smbus", "sysfs").
+  string protocol = 2;
+
+  // charge_protocol identifies the charging profile (e.g. "CCCV").
+  string charge_protocol = 3;
+
+  // cccv_phase indicates the current CC/CV charging or discharging phase.
+  CCCVPhase cccv_phase = 4;
+
+  // bus identifies the hardware bus or device source (e.g. "/dev/i2c-1").
+  string bus = 5;
+
+  // address identifies the sensor address on the bus (e.g. "0x41").
+  string address = 6;
+
+  // sensor identifies the telemetry IC or driver name (e.g. "INA219").
+  string sensor = 7;
+
+  // voltage_v is the latest pack voltage in volts.
+  double voltage_v = 8;
+
+  // shunt_mv is the latest shunt voltage in millivolts.
+  double shunt_mv = 9;
+
+  // current_ma is the latest signed current in milliamps.
+  double current_ma = 10;
+
+  // power_w is the latest signed power in watts.
+  double power_w = 11;
+
+  // percentage is the latest estimated state of charge (0-100).
+  double percentage = 12;
+
+  // state is the high-level battery state.
+  BatteryState state = 13;
+
+  // history contains recent telemetry samples ordered oldest-to-newest.
+  repeated BatterySample history = 14;
+
+  // error contains the last provider error when available is false.
+  string error = 15;
+}
