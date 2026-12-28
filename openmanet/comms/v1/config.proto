@@ -40,6 +40,10 @@ message GetCommsConfigResponse {
   // Whether the saved settings allow ROAPI, which depends on the control source
   // and on Bluetooth PTT.
   bool roapi_available = 5;
+  // Whether a ROAPI device has to send the node's access token. The node asks for
+  // none while its authentication is turned off, whatever this says. Left out by
+  // a node that is too old to have the setting.
+  optional bool roapi_token_required = 6;
 }
 
 // UpdateCommsConfigRequest is used to update the communications configuration.
@@ -53,6 +57,9 @@ message UpdateCommsConfigRequest {
   string callsign = 3 [(buf.validate.field).string.max_len = 12];
   // Whether to turn Radio over API (ROAPI) on or off. Left out means unchanged.
   optional bool roapi_enabled = 4;
+  // Whether a ROAPI device has to send the node's access token. Left out means
+  // unchanged.
+  optional bool roapi_token_required = 5;
 }
 
 // UpdateCommsConfigResponse is returned after an UpdateCommsConfig request.
